@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>New Tab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg-image: url('https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=1600&auto=format&fit=crop');
+    --bg-brightness: 0.65;
+
+    --sec-color-rgb: 20, 16, 19;
+    --sec-opacity: 0.86;
+    --card-bg: rgba(var(--sec-color-rgb), var(--sec-opacity));
+    --card-border: rgba(255, 255, 255, 0.14);
+    --accent: #e0533c;
+    --accent-soft: rgba(224, 83, 60, 0.22);
+    --text-main: #f4f4f6;
+    --text-muted: #a6a6b2;
+
+    --home-bg-rgb: 20, 16, 19;
+    --home-bg-opacity: 0.86;
+    --home-accent: #e0533c;
+    --home-text: #f4f4f6;
+    --home-muted: #a6a6b2;
+
+    --bm-bg-rgb: 20, 16, 19;
+    --bm-bg-opacity: 0.86;
+    --bm-accent: #e0533c;
+    --bm-text: #f4f4f6;
+    --bm-muted: #a6a6b2;
+
+    /* Clock tokens */
+    --clock-color: #f4f4f6;
+    --clock-ampm-color: #e0533c;
+    --clock-date-color: #a6a6b2;
+    --clock-dial-bg: rgba(20, 16, 19, 0.78);
+    --clock-hour-color: #f4f4f6;
+    --clock-min-color: #f4f4f6;
+    --clock-sec-color: #e0533c;
+    --clock-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --clock-weight: 700;
+    --clock-spacing: -0.02em;
+    --clock-size: 56px;
+    --clock-dial-size: 164px;
+    --clock-date-size: 13.5px;
+    --clock-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+    --clock-dx: 0px;
+    --clock-dy: 0px;
+
+    /* Search tokens */
+    --search-max-width: 520px;
+    --search-opacity: 0.86;
+    --search-radius: 999px;
+    --search-border: rgba(255, 255, 255, 0.14);
+    --search-text-color: #f4f4f6;
+    --search-placeholder-color: #a6a6b2;
+    --search-glow: none;
+
+    --glass-blur: 8px;
+    --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 9px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  body {
+    min-height: 100vh;
+    color: var(--text-main);
+    padding: 34px 28px 36px;
+    position: relative;
+    overflow-x: hidden;
+    background-color: #0e0c0d;
+  }
+
+  body.liquid-glass {
+    --glass-blur: 22px;
+    --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    --card-border: rgba(255, 255, 255, 0.28);
+    --search-border: rgba(255, 255, 255, 0.3);
+  }
+
+  body:not(.view-bookmarks) {
+    height: 100vh;
+    overflow: hidden;
+    padding: 0 24px;
+  }
+
+  .top-watermark {
+    position: fixed;
+    top: 14px;
+    left: 18px;
+    font-size: 11.5px;
+    letter-spacing: 0.4px;
+    color: rgba(244, 244, 246, 0.45);
+    pointer-events: none;
+    user-select: none;
+    z-index: 40;
+  }
+
+  .modal-watermark {
+    font-size: 11px;
+    color: var(--text-muted);
+    opacity: 0.72;
+    letter-spacing: 0.3px;
+    margin-bottom: 10px;
+  }
+
+  .block-copyright-watermark {
+    margin-top: 12px;
+    padding-top: 9px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: center;
+    font-size: 10px;
+    line-height: 1.45;
+    color: var(--text-muted);
+    opacity: 0.58;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .wallpaper-layer {
+    position: fixed;
+    inset: 0;
+    background-image: var(--bg-image);
+    background-position: center center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    filter: brightness(var(--bg-brightness));
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+    transform: translateZ(0);
+    will-change: filter;
+  }
+
+  .wallpaper-layer.video-active { background-image: none !important; }
+
+  .wallpaper-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+    pointer-events: none;
+  }
+
+  .wallpaper-layer.video-active .wallpaper-video { display: block; }
+
+  .page-wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  body:not(.view-bookmarks) .page-wrap {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  /* Home View */
+  .home-view {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    animation: quickFade 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.view-bookmarks .home-view { display: none; }
+
+  @keyframes quickFade {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .clock-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    user-select: none;
+    transform: translate3d(var(--clock-dx), var(--clock-dy), 0);
+    transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    position: relative;
+    z-index: 5;
+  }
+
+  body.clock-dragging-active .clock-box {
+    cursor: grab;
+    outline: 1.5px dashed var(--accent);
+    outline-offset: 10px;
+    border-radius: 22px;
+    transition: background 0.16s ease, border-color 0.16s ease;
+  }
+
+  body.clock-dragging-active .clock-box:active { cursor: grabbing; }
+
+  .clock-drag-badge {
+    display: none;
+    position: absolute;
+    top: -26px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  body.clock-dragging-active .clock-drag-badge { display: inline-block; }
+
+  .clock-box.align-left { align-items: flex-start; text-align: left; }
+  .clock-box.align-right { align-items: flex-end; text-align: right; }
+  .clock-box.hidden { display: none; }
+
+  .clock-box.pill-style {
+    padding: 16px 30px;
+    border-radius: 26px;
+    background: rgba(var(--sec-color-rgb), calc(var(--sec-opacity) * 0.65));
+    border: 1px solid var(--card-border);
+    backdrop-filter: blur(var(--glass-blur));
+    box-shadow: var(--glass-highlight);
+  }
+
+  .clock-box.style-square-digital .clock-time {
+    padding: 14px 26px;
+    border-radius: 8px;
+    background: rgba(var(--sec-color-rgb), calc(var(--sec-opacity) * 0.78));
+    border: 1px solid var(--card-border);
+    box-shadow: var(--glass-highlight), var(--clock-shadow);
+    backdrop-filter: blur(var(--glass-blur));
+  }
+
+  .clock-box.style-card-digital .clock-time {
+    padding: 12px 24px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(var(--sec-color-rgb), calc(var(--sec-opacity) * 0.85)));
+    border: 1px solid var(--card-border);
+    box-shadow: var(--glass-highlight), 0 12px 30px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(var(--glass-blur));
+  }
+
+  .clock-box.style-apple .clock-time {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    text-shadow: 0 6px 28px rgba(0, 0, 0, 0.42);
+  }
+
+  .clock-box.style-neon .clock-time {
+    text-shadow: 0 0 18px var(--clock-color), 0 0 36px rgba(255, 255, 255, 0.18);
+  }
+
+  .clock-box.style-outline .clock-time {
+    color: transparent;
+    -webkit-text-stroke: 2px var(--clock-color);
+  }
+
+  .clock-time {
+    font-family: var(--clock-font);
+    font-size: var(--clock-size);
+    font-weight: var(--clock-weight);
+    letter-spacing: var(--clock-spacing);
+    line-height: 1.05;
+    color: var(--clock-color);
+    text-shadow: var(--clock-shadow);
+    font-variant-numeric: tabular-nums;
+    transition: color 0.16s ease, font-size 0.16s ease;
+  }
+
+  .clock-period {
+    font-family: inherit;
+    font-size: calc(var(--clock-size) * 0.28);
+    font-weight: 700;
+    color: var(--clock-ampm-color);
+    margin-left: 7px;
+    vertical-align: middle;
+    transition: color 0.16s ease;
+  }
+
+  .clock-date {
+    margin-top: 7px;
+    font-size: var(--clock-date-size);
+    font-weight: 500;
+    color: var(--clock-date-color);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+    transition: color 0.16s ease, font-size 0.16s ease;
+  }
+
+  .clock-date.hidden { display: none; }
+
+  /* Analog Clocks */
+  .analog-clock-wrap {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .clock-box.is-analog .clock-time { display: none; }
+  .clock-box.is-analog .analog-clock-wrap { display: flex; }
+
+  .analog-dial {
+    width: var(--clock-dial-size);
+    height: var(--clock-dial-size);
+    border-radius: 50%;
+    position: relative;
+    background: var(--clock-dial-bg);
+    border: 2px solid var(--card-border);
+    box-shadow: var(--glass-highlight), 0 10px 28px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(var(--glass-blur));
+    transition: width 0.16s ease, height 0.16s ease, border-radius 0.16s ease;
+  }
+
+  .clock-box.style-analog-square .analog-dial { border-radius: 18%; }
+  .clock-box.style-analog-ring .analog-dial {
+    border: 3px solid var(--accent);
+    box-shadow: var(--glass-highlight), 0 0 24px var(--accent-soft), inset 0 0 16px rgba(0, 0, 0, 0.35);
+  }
+  .clock-box.style-analog-minimal .analog-dial {
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    box-shadow: none;
+  }
+  .clock-box.style-analog-double .analog-dial {
+    border: 2px solid var(--card-border);
+    box-shadow: inset 0 0 0 6px rgba(255, 255, 255, 0.05), var(--glass-highlight);
+  }
+
+  .analog-markers {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .clock-box.hide-markers .analog-markers { display: none; }
+
+  .analog-tick {
+    position: absolute;
+    left: 50%;
+    top: 5%;
+    width: 2px;
+    height: 6%;
+    background: rgba(255, 255, 255, 0.32);
+    transform-origin: 50% calc(var(--clock-dial-size) * 0.45);
+    border-radius: 999px;
+  }
+
+  .analog-num {
+    position: absolute;
+    font-size: calc(var(--clock-dial-size) * 0.095);
+    font-weight: 600;
+    color: var(--clock-date-color);
+    transform: translate(-50%, -50%);
+    line-height: 1;
+  }
+
+  .analog-hand {
+    position: absolute;
+    left: 50%;
+    bottom: 50%;
+    transform-origin: 50% 100%;
+    border-radius: 999px;
+    transform: translateX(-50%) rotate(0deg);
+    transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .analog-hour {
+    width: calc(var(--clock-dial-size) * 0.032);
+    height: calc(var(--clock-dial-size) * 0.25);
+    background: var(--clock-hour-color);
+  }
+
+  .analog-min {
+    width: calc(var(--clock-dial-size) * 0.022);
+    height: calc(var(--clock-dial-size) * 0.35);
+    background: var(--clock-min-color);
+  }
+
+  .analog-sec {
+    width: calc(var(--clock-dial-size) * 0.014);
+    height: calc(var(--clock-dial-size) * 0.4);
+    background: var(--clock-sec-color);
+  }
+
+  .analog-center {
+    position: absolute;
+    width: calc(var(--clock-dial-size) * 0.065);
+    height: calc(var(--clock-dial-size) * 0.065);
+    border-radius: 50%;
+    background: var(--clock-sec-color);
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  /* Search Bar */
+  .google-search-form {
+    width: 100%;
+    max-width: var(--search-max-width);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(var(--sec-color-rgb), var(--search-opacity));
+    border: 1px solid var(--search-border);
+    border-radius: var(--search-radius);
+    padding: 4px 14px 4px 16px;
+    box-shadow: var(--glass-highlight), var(--search-glow);
+    backdrop-filter: blur(var(--glass-blur));
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, border-radius 0.16s ease;
+  }
+
+  .google-search-form.hidden { display: none; }
+  .google-search-form:focus-within { border-color: var(--accent); }
+
+  .search-engine-icon {
+    width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--search-placeholder-color);
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .search-engine-icon svg {
+    width: 17px;
+    height: 17px;
+    display: block;
+  }
+
+  .search-engine-icon.hidden { display: none; }
+
+  .google-search-form input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--search-text-color);
+    font-size: 15px;
+    padding: 9px 4px;
+    outline: none;
+    transition: color 0.16s ease;
+  }
+
+  .google-search-form input::placeholder {
+    color: var(--search-placeholder-color);
+    opacity: 1;
+  }
+
+  .search-clear-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 999px;
+    display: none;
+  }
+
+  .search-clear-btn.visible { display: inline-flex; }
+  .search-clear-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.08); }
+
+  .search-go-btn {
+    border: none;
+    background: var(--accent-soft);
+    color: var(--text-main);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .search-go-btn.hidden { display: none; }
+  .search-go-btn:hover { background: var(--accent); color: #fff; }
+
+  .home-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 2px;
+  }
+
+  .bookmarks-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 20px;
+    border-radius: 999px;
+    border: 1px solid var(--card-border);
+    background: rgba(var(--sec-color-rgb), var(--search-opacity));
+    color: var(--text-main);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    backdrop-filter: blur(var(--glass-blur));
+    box-shadow: var(--glass-highlight);
+    transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .bookmarks-nav-btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    transform: translateY(-1px);
+  }
+
+  .bm-count-pill {
+    font-size: 11.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--text-muted);
+  }
+
+  body:not(.view-bookmarks) .page-footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 14px;
+    margin-top: 0;
+    padding-bottom: 0;
+    pointer-events: none;
+  }
+
+  body.hide-footer .page-footer { display: none !important; }
+
+  /* Bookmarks View */
+  .bookmarks-view {
+    display: none;
+    animation: quickFade 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.view-bookmarks .bookmarks-view { display: block; }
+
+  .bm-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border-radius: var(--radius-lg);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    backdrop-filter: blur(var(--glass-blur));
+    box-shadow: var(--glass-highlight);
+  }
+
+  .bm-topbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .bm-view-title { font-size: 16px; font-weight: 600; }
+
+  .bm-search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 220px;
+    max-width: 380px;
+    display: flex;
+    align-items: center;
+  }
+
+  .bm-search-input {
+    width: 100%;
+    padding: 8px 34px 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--card-border);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-main);
+    font-size: 13px;
+    outline: none;
+  }
+
+  .bm-search-input:focus { border-color: var(--accent); }
+  .bm-search-input::placeholder { color: var(--text-muted); }
+
+  .bm-search-clear {
+    position: absolute;
+    right: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 2px 6px;
+    display: none;
+  }
+
+  .bm-search-clear.visible { display: block; }
+  .bm-search-clear:hover { color: var(--text-main); }
+
+  .edit-banner {
+    display: none;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin: 0 auto 16px;
+    padding: 8px 16px;
+    background: rgba(20, 16, 19, 0.96);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    width: fit-content;
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+
+  body.view-bookmarks.edit-mode .edit-banner { display: flex; }
+
+  .masonry-wrapper { display: flex; gap: 14px; align-items: flex-start; }
+  .masonry-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+
+  .section-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+    position: relative;
+    aspect-ratio: 4 / 3;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    backdrop-filter: blur(var(--glass-blur));
+    box-shadow: var(--glass-highlight);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .section-card:hover { border-color: rgba(255, 255, 255, 0.28); }
+
+  body.compact-mode .masonry-wrapper, body.compact-mode .masonry-col { gap: 10px; }
+  body.compact-mode .section-card { padding: 11px 13px; border-radius: 13px; }
+  body.compact-mode .section-header { padding-bottom: 7px; margin-bottom: 7px; }
+  body.compact-mode .section-title { font-size: 14px; }
+  body.compact-mode .link-row { padding: 4px 8px; border-radius: 8px; }
+  body.compact-mode .link-row a { font-size: 12.5px; }
+
+  body.edit-mode .section-card { cursor: grab; border-style: dashed; border-color: rgba(255, 255, 255, 0.36); }
+  body.edit-mode .section-card:active { cursor: grabbing; }
+  .section-card.dragging { opacity: 0.45; }
+  .section-card.drag-over { border-style: solid !important; border-color: var(--accent) !important; }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 9px;
+    margin-bottom: 9px;
+    border-bottom: 1px solid var(--card-border);
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .section-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .section-title { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .section-badge { font-size: 11px; color: var(--text-muted); background: rgba(255, 255, 255, 0.07); padding: 2px 7px; border-radius: 999px; flex-shrink: 0; }
+
+  .drag-handle-pill {
+    display: none;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-main);
+    background: var(--accent-soft);
+    border: 1px solid rgba(224, 83, 60, 0.45);
+    padding: 3px 9px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+
+  body.edit-mode .drag-handle-pill { display: inline-block; }
+  body.edit-mode .section-actions { display: none; }
+
+  .section-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; position: relative; }
+
+  .icon-action-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    border: 1px solid var(--card-border);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-main);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  .icon-action-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .icon-action-btn.del-sec:hover { background: #e04343; border-color: #e04343; }
+
+  .sec-menu-dropdown {
+    position: absolute;
+    right: 0;
+    top: 30px;
+    width: 140px;
+    background: rgba(18, 14, 17, 0.98);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 4px;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 30;
+  }
+
+  .sec-menu-dropdown.open { display: flex; }
+
+  .sec-menu-item {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    padding: 7px 9px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .sec-menu-item:hover { background: var(--accent-soft); color: #fff; }
+  .sec-menu-item.danger { color: #ff7b7b; }
+  .sec-menu-item.danger:hover { background: rgba(255, 85, 85, 0.18); color: #ff9c9c; }
+
+  .links-list { list-style: none; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; flex: 1; padding-right: 2px; }
+
+  .link-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 9px;
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid transparent;
+    transition: background 0.13s ease, border-color 0.13s ease;
+  }
+
+  .link-row:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.09); }
+  .link-row a { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text-main); font-size: 13px; flex: 1; min-width: 0; }
+  body.edit-mode .link-row a { pointer-events: none; }
+
+  .link-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .link-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .link-domain { font-size: 10.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .link-row img.bm-icon { width: 17px; height: 17px; border-radius: 5px; flex-shrink: 0; background: rgba(255, 255, 255, 0.08); }
+  body.hide-icons .link-row img.bm-icon { display: none; }
+
+  .del-link-btn { background: none; border: none; color: transparent; font-size: 12px; width: 22px; height: 22px; border-radius: 999px; cursor: pointer; flex-shrink: 0; }
+  .link-row:hover .del-link-btn { color: var(--text-muted); }
+  .del-link-btn:hover { color: #ff6b6b !important; background: rgba(255, 107, 107, 0.16); }
+
+  .empty-section-hint, .empty-search-state { color: var(--text-muted); font-size: 13px; padding: 18px 10px; text-align: center; }
+
+  .empty-search-state {
+    width: 100%;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+    padding: 34px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .page-footer {
+    margin-top: 46px;
+    padding-bottom: 14px;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.55;
+    color: rgba(244, 244, 246, 0.52);
+    user-select: none;
+  }
+
+  .settings-anchor { position: fixed; left: 18px; bottom: 18px; z-index: 60; }
+
+  .settings-trigger {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid var(--card-border);
+    background: rgba(20, 16, 19, 0.94);
+    color: var(--text-main);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  .settings-trigger:hover { border-color: var(--accent); background: rgba(30, 24, 28, 0.98); }
+
+  .settings-popover {
+    position: absolute;
+    left: 0;
+    bottom: 42px;
+    width: 280px;
+    max-height: calc(100vh - 76px);
+    overflow-y: auto;
+    background: rgba(18, 14, 17, 0.98);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-md);
+    padding: 8px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .settings-popover.open { display: flex; }
+
+  .settings-section-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .settings-group-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.75px;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 4px 8px 5px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    margin-bottom: 2px;
+  }
+
+  .settings-item {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    padding: 7px 9px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .settings-item:hover { background: var(--accent-soft); color: #fff; }
+  .settings-item .sub-hint { font-size: 11px; color: var(--text-muted); }
+  .settings-item.danger { color: #ff7b7b; }
+  .settings-item.danger:hover { background: rgba(255, 85, 85, 0.18); color: #ff9c9c; }
+
+  .switch-track { width: 34px; height: 19px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); position: relative; flex-shrink: 0; }
+  .switch-thumb { width: 15px; height: 15px; border-radius: 999px; background: #141824; position: absolute; top: 2px; left: 2px; }
+  .switch-track.on { background: var(--accent); }
+  .switch-track.on .switch-thumb { left: 17px; background: #fff; }
+
+  .add-section-fab {
+    display: none;
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid var(--card-border);
+    background: rgba(20, 16, 19, 0.94);
+    color: var(--text-main);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    place-items: center;
+    z-index: 60;
+  }
+
+  body.view-bookmarks .add-section-fab { display: grid; }
+  .add-section-fab:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.58);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 999;
+  }
+
+  .modal-backdrop.non-blocking {
+    background: transparent;
+    pointer-events: none;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 20px;
+  }
+
+  .modal-backdrop.non-blocking .modal {
+    pointer-events: auto;
+    max-width: 400px;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.68);
+  }
+
+  .modal-backdrop.active { display: flex; }
+
+  .modal {
+    width: 100%;
+    max-width: 490px;
+    max-height: calc(100vh - 36px);
+    overflow-y: auto;
+    background: rgba(22, 17, 21, 0.98);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    position: relative;
+    animation: quickFade 0.14s ease-out;
+  }
+
+  .modal-lg { max-width: 620px; }
+
+  .modal-drag-header {
+    cursor: grab;
+    user-select: none;
+    padding-bottom: 8px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-drag-header:active { cursor: grabbing; }
+  .modal h3 { font-size: 16px; margin-bottom: 0; }
+  .modal-drag-hint { font-size: 10.5px; color: var(--text-muted); letter-spacing: 0.4px; }
+  .modal p { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
+  .modal-field { margin-bottom: 12px; }
+
+  .modal-field-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .modal-field label { font-size: 12.5px; color: var(--text-muted); }
+
+  .modal-toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 8px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .range-val { font-size: 12px; color: var(--text-main); font-weight: 500; }
+  .modal-field input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .color-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .color-row input[type="color"] { width: 40px; height: 32px; border: none; border-radius: 8px; background: transparent; cursor: pointer; }
+  .recent-colors-strip { display: inline-flex; align-items: center; gap: 6px; min-height: 22px; }
+  .swatch-btn { width: 21px; height: 21px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, 0.35); cursor: pointer; transition: transform 0.12s ease; }
+  .swatch-btn:hover { transform: scale(1.12); }
+
+  .style-pills { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  .style-pill-btn { padding: 7px 10px; border-radius: 10px; border: 1px solid var(--card-border); background: rgba(255, 255, 255, 0.05); color: var(--text-main); font-size: 12.5px; cursor: pointer; }
+  .style-pill-btn.active { border-color: var(--accent); background: var(--accent-soft); color: #fff; font-weight: 600; }
+
+  .tab-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .tab-btn { padding: 7px 10px; border-radius: 10px; border: 1px solid var(--card-border); background: rgba(255, 255, 255, 0.04); color: var(--text-muted); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .tab-btn.active { color: #fff; border-color: var(--accent); background: var(--accent-soft); }
+
+  .modal-field input[type="text"], .modal-field select {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--card-border);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-main);
+    font-size: 13.5px;
+    outline: none;
+  }
+
+  .modal-field select option { background: #1a1317; color: var(--text-main); }
+  .modal-field input[type="text"]:focus, .modal-field select:focus { border-color: var(--accent); }
+
+  .btn { background: rgba(255, 255, 255, 0.07); color: var(--text-main); border: 1px solid var(--card-border); padding: 7px 14px; border-radius: 999px; cursor: pointer; font-size: 12.5px; font-weight: 500; }
+  .btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .btn.active { border-color: var(--accent); background: var(--accent-soft); color: #fff; font-weight: 600; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-danger { background: #d9383a; border-color: #d9383a; color: #fff; }
+  .btn-danger:hover { background: #b8292b; border-color: #b8292b; }
+
+  .import-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .import-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 6px; background: rgba(0, 0, 0, 0.25); display: flex; flex-direction: column; gap: 3px; }
+  .import-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; }
+  .import-row:hover { background: rgba(255, 255, 255, 0.07); }
+  .import-row input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+  .import-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .import-folder { font-size: 11px; color: var(--text-muted); background: rgba(255, 255, 255, 0.06); padding: 2px 8px; border-radius: 999px; }
+
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+  @media (max-width: 560px) {
+    body.view-bookmarks { padding: 24px 14px 32px; }
+    .section-card { aspect-ratio: auto; min-height: 190px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-watermark">𝓒𝓑𝓜 𝓽𝓪𝓫</div>
+
+<div class="wallpaper-layer" id="wallpaperLayer">
+  <video class="wallpaper-video" id="wallpaperVideo" autoplay loop muted playsinline preload="metadata"></video>
+</div>
+
+<div class="page-wrap">
+  <section class="home-view" id="homeView">
+    <div class="clock-box" id="clockBox">
+      <span class="clock-drag-badge">Drag clock to move</span>
+      <div class="clock-time" id="clockTime">12:00<span class="clock-period" id="clockPeriod">AM</span></div>
+      <div class="analog-clock-wrap" id="analogClockWrap">
+        <div class="analog-dial" id="analogDial">
+          <div class="analog-markers" id="analogMarkers"></div>
+          <div class="analog-hand analog-hour" id="analogHour"></div>
+          <div class="analog-hand analog-min" id="analogMin"></div>
+          <div class="analog-hand analog-sec" id="analogSec"></div>
+          <div class="analog-center"></div>
+        </div>
+      </div>
+      <div class="clock-date" id="clockDate">Thursday, December 24, 2026</div>
+    </div>
+
+    <form class="google-search-form" id="searchForm" action="https://www.google.com/search" method="GET" target="_self">
+      <span class="search-engine-icon" id="searchEngineIcon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </span>
+      <input type="text" name="q" id="googleQuery" placeholder="Search Google..." autocomplete="off" autofocus>
+      <button type="button" class="search-clear-btn" id="searchClearBtn" title="Clear">✕</button>
+      <button type="submit" class="search-go-btn hidden" id="searchGoBtn">Go</button>
+    </form>
+
+    <div class="home-actions">
+      <button type="button" class="bookmarks-nav-btn" id="openBookmarksViewBtn">
+        <span>Bookmarks</span>
+        <span class="bm-count-pill" id="homeBookmarkCount">0</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="bookmarks-view" id="bookmarksView">
+    <div class="bm-topbar">
+      <div class="bm-topbar-left">
+        <button type="button" class="btn" id="backHomeBtn">← Home</button>
+        <span class="bm-view-title">Bookmarks</span>
+      </div>
+      <div class="bm-search-wrap">
+        <input type="text" class="bm-search-input" id="bookmarkSearchInput" placeholder="Search bookmarks or sections..." autocomplete="off">
+        <button type="button" class="bm-search-clear" id="bookmarkSearchClear" title="Clear search">✕</button>
+      </div>
+      <button type="button" class="btn btn-primary" id="topbarAddSectionBtn">+ New Section</button>
+    </div>
+
+    <div class="edit-banner" id="editBanner">
+      <span>Drag sections to move</span>
+      <button class="btn" id="bannerCustomizeBtn" style="padding: 4px 12px; font-size: 12px;">Customize Style</button>
+      <button class="btn btn-primary" id="bannerDoneBtn" style="padding: 4px 12px; font-size: 12px;">Done</button>
+    </div>
+
+    <div class="masonry-wrapper" id="masonryWrapper"></div>
+  </section>
+
+  <footer class="page-footer">
+    <div>Copyright © 2027</div>
+    <div>All Rights Reserved By ΛLFHΛ</div>
+  </footer>
+</div>
+
+<div class="settings-anchor" id="settingsAnchor">
+  <div class="settings-popover" id="settingsPopover">
+    <div class="settings-section-card">
+      <div class="settings-group-label">Appearance</div>
+      <button class="settings-item" id="liquidGlassBtn">
+        <span>Liquid glass</span>
+        <span class="switch-track" id="liquidGlassSwitch"><span class="switch-thumb"></span></span>
+      </button>
+      <button class="settings-item" id="compactModeBtn">
+        <span>Compact mode</span>
+        <span class="switch-track" id="compactSwitch"><span class="switch-thumb"></span></span>
+      </button>
+      <button class="settings-item" id="groupToolsBtn">
+        <span>Group right-side tools</span>
+        <span class="switch-track" id="groupToolsSwitch"><span class="switch-thumb"></span></span>
+      </button>
+      <button class="settings-item" id="iconVisBtn">
+        <span>Icon visibility</span>
+        <span class="switch-track on" id="iconVisSwitch"><span class="switch-thumb"></span></span>
+      </button>
+      <button class="settings-item" id="footerVisBtn">
+        <span>Show footer</span>
+        <span class="switch-track on" id="footerVisSwitch"><span class="switch-thumb"></span></span>
+      </button>
+      <button class="settings-item" id="openAppearanceBtn">
+        <span>Theme &amp; view colors</span>
+        <span class="sub-hint">›</span>
+      </button>
+    </div>
+
+    <div class="settings-section-card">
+      <div class="settings-group-label">Clock &amp; Search</div>
+      <button class="settings-item" id="openClockBtn">
+        <span>Clock settings</span>
+        <span class="sub-hint" id="clockModeHint">12h</span>
+      </button>
+      <button class="settings-item" id="openSearchBtn">
+        <span>Search bar settings</span>
+        <span class="sub-hint" id="searchEngineHint">Google</span>
+      </button>
+    </div>
+
+    <div class="settings-section-card">
+      <div class="settings-group-label">Layout &amp; Bookmarks</div>
+      <button class="settings-item" id="editModeMenuBtn">
+        <span>Edit sections</span>
+        <span class="sub-hint">Move</span>
+      </button>
+      <button class="settings-item" id="importBookmarksBtn">
+        <span>Import bookmarks</span>
+        <span class="sub-hint">HTML</span>
+      </button>
+      <button class="settings-item" id="openWallpaperBtn">
+        <span>Change wallpaper</span>
+        <span class="sub-hint">Img/Vid</span>
+      </button>
+    </div>
+
+    <div class="settings-section-card">
+      <div class="settings-group-label">Backup &amp; Info</div>
+      <button class="settings-item" id="exportBackupBtn">Backup</button>
+      <button class="settings-item" id="importBackupBtn">Restore</button>
+      <button class="settings-item" id="openAboutBtn">About <span class="sub-hint">𝓒𝓑𝓜</span></button>
+      <button class="settings-item danger" id="deleteAllBtn">Delete all</button>
+    </div>
+
+    <div class="block-copyright-watermark">Copyright © 2027<br>All Rights Reserved By ΛLFHΛ</div>
+  </div>
+  <button class="settings-trigger" id="settingsBtn" title="Settings">⚙</button>
+</div>
+
+<button class="add-section-fab" id="addSectionFab" title="Add Section">+</button>
+
+<input type="file" id="bookmarkHtmlFile" accept=".html,.htm" style="display: none;">
+<input type="file" id="backupJsonFile" accept=".json" style="display: none;">
+
+<!-- Clock Settings Modal -->
+<div class="modal-backdrop non-blocking" id="clockSettingsModal">
+  <div class="modal" id="clockSettingsDialog">
+    <div class="modal-drag-header" data-drag-target="clockSettingsDialog">
+      <h3>Clock Settings</h3>
+      <span class="modal-drag-hint">⋮⋮ Drag modal</span>
+    </div>
+    <div class="modal-watermark">𝓒𝓑𝓜 𝓽𝓪𝓫</div>
+    <p>Drag the clock on screen to reposition it, then Save.</p>
+
+    <div class="modal-toggle-row" id="toggleShowClockRow">
+      <span>Show clock</span>
+      <span class="switch-track" id="draftShowClockSwitch"><span class="switch-thumb"></span></span>
+    </div>
+    <div class="modal-toggle-row" id="toggle24hRow">
+      <span>24-hour format</span>
+      <span class="switch-track" id="draft24hSwitch"><span class="switch-thumb"></span></span>
+    </div>
+    <div class="modal-toggle-row" id="toggleSecondsRow">
+      <span>Show seconds / second hand</span>
+      <span class="switch-track" id="draftSecondsSwitch"><span class="switch-thumb"></span></span>
+    </div>
+    <div class="modal-toggle-row" id="toggleAmPmRow">
+      <span>Show AM/PM badge</span>
+      <span class="switch-track" id="draftAmPmSwitch"><span class="switch-thumb"></span></span>
+    </div>
+    <div class="modal-toggle-row" id="toggleDateRow">
+      <span>Show date</span>
+      <span class="switch-track" id="draftDateSwitch"><span class="switch-thumb"></span></span>
+    </div>
+    <div class="modal-toggle-row" id="toggleAnalogMarkersRow">
+      <span>Analog numbers / ticks</span>
+      <span class="switch-track" id="draftAnalogMarkersSwitch"><span class="switch-thumb"></span></span>
+    </div>
+    <div class="modal-toggle-row" id="toggleClockPillRow">
+      <span>Glass pill frame</span>
+      <span class="switch-track" id="draftClockPillSwitch"><span class="switch-thumb"></span></span>
+    </div>
+
+    <div class="modal-field">
+      <div class="modal-field-row">
+        <label>Clock Position</label>
+        <button type="button" class="btn" id="resetClockPosBtn" style="padding: 3px 10px; font-size: 11px;">Center Clock</button>
+      </div>
+      <div id="clockPosReadout" style="font-size:11.5px;color:var(--text-muted);">Offset: 0px, 0px</div>
+    </div>
+
+    <div class="modal-field">
+      <label style="display:block;margin-bottom:6px;">Digital Clock Styles</label>
+      <div class="style-pills">
+        <button type="button" class="style-pill-btn" data-clock-style="bold">Digital Bold</button>
+        <button type="button" class="style-pill-btn" data-clock-style="thin">Digital Thin</button>
+        <button type="button" class="style-pill-btn" data-clock-style="mono">Digital Mono</button>
+        <button type="button" class="style-pill-btn" data-clock-style="serif">Digital Serif</button>
+        <button type="button" class="style-pill-btn" data-clock-style="square-digital">Square Digital</button>
+        <button type="button" class="style-pill-btn" data-clock-style="card-digital">Card Digital</button>
+        <button type="button" class="style-pill-btn" data-clock-style="apple">Apple Style</button>
+        <button type="button" class="style-pill-btn" data-clock-style="neon">Neon Digital</button>
+        <button type="button" class="style-pill-btn" data-clock-style="outline">Outline Digital</button>
+      </div>
+    </div>
+
+    <div class="modal-field">
+      <label style="display:block;margin-bottom:6px;">Analog Clock Styles</label>
+      <div class="style-pills">
+        <button type="button" class="style-pill-btn" data-clock-style="analog">Analog Clean</button>
+        <button type="button" class="style-pill-btn" data-clock-style="analog-square">Analog Square</button>
+        <button type="button" class="style-pill-btn" data-clock-style="analog-ring">Analog Ring</button>
+        <button type="button" class="style-pill-btn" data-clock-style="analog-minimal">Analog Minimal</button>
+        <button type="button" class="style-pill-btn" data-clock-style="analog-double">Analog Double</button>
+      </div>
+    </div>
+
+    <div class="modal-field">
+      <label for="clockAlignSelect">Alignment</label>
+      <select id="clockAlignSelect">
+        <option value="center">Center</option>
+        <option value="left">Left</option>
+        <option value="right">Right</option>
+      </select>
+    </div>
+
+    <div class="modal-field">
+      <label for="clockDateFormatSelect">Date Format</label>
+      <select id="clockDateFormatSelect">
+        <option value="full">Full (Thursday, December 24, 2026)</option>
+        <option value="short">Short (Dec 24, 2026)</option>
+        <option value="numeric">Numeric (2026-12-24)</option>
+      </select>
+    </div>
+
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="clockColorInput">Digital Clock Color</label></div>
+      <div class="color-row"><input type="color" id="clockColorInput" value="#f4f4f6"><div class="recent-colors-strip" id="recent_clockColor"></div></div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="clockAmPmColorInput">AM/PM Color</label></div>
+      <div class="color-row"><input type="color" id="clockAmPmColorInput" value="#e0533c"><div class="recent-colors-strip" id="recent_clockAmPmColor"></div></div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="clockDateColorInput">Date &amp; Dial Numbers Color</label></div>
+      <div class="color-row"><input type="color" id="clockDateColorInput" value="#a6a6b2"><div class="recent-colors-strip" id="recent_clockDateColor"></div></div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="clockDialColorInput">Analog Dial Background</label></div>
+      <div class="color-row"><input type="color" id="clockDialColorInput" value="#141013"><div class="recent-colors-strip" id="recent_clockDialColor"></div></div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="clockHourColorInput">Hour Hand Color</label></div>
+      <div class="color-row"><input type="color" id="clockHourColorInput" value="#f4f4f6"><div class="recent-colors-strip" id="recent_clockHourColor"></div></div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="clockMinColorInput">Minute Hand Color</label></div>
+      <div class="color-row"><input type="color" id="clockMinColorInput" value="#f4f4f6"><div class="recent-colors-strip" id="recent_clockMinColor"></div></div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="clockSecColorInput">Second Hand Color</label></div>
+      <div class="color-row"><input type="color" id="clockSecColorInput" value="#e0533c"><div class="recent-colors-strip" id="recent_clockSecColor"></div></div>
+    </div>
+
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="clockSizeSlider">Digital Clock Size</label><span class="range-val" id="clockSizeVal">56px</span></div>
+      <input type="range" id="clockSizeSlider" min="28" max="96" value="56">
+    </div>
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="clockDialSizeSlider">Analog Clock Size</label><span class="range-val" id="clockDialSizeVal">164px</span></div>
+      <input type="range" id="clockDialSizeSlider" min="100" max="280" value="164">
+    </div>
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="clockDateSizeSlider">Date Size</label><span class="range-val" id="clockDateSizeVal">13.5px</span></div>
+      <input type="range" id="clockDateSizeSlider" min="11" max="26" step="0.5" value="13.5">
+    </div>
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="clockShadowSlider">Text Shadow Strength</label><span class="range-val" id="clockShadowVal">35%</span></div>
+      <input type="range" id="clockShadowSlider" min="0" max="100" value="35">
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" id="resetClockBtn">Reset</button>
+      <button class="btn" id="cancelClockBtn">Cancel</button>
+      <button class="btn btn-primary" id="saveClockBtn">Save</button>
+    </div>
+
+    <div class="block-copyright-watermark">Copyright © 2027<br>All Rights Reserved By ΛLFHΛ</div>
+  </div>
+</div>
+
+<!-- Search Bar Settings Modal -->
+<div class="modal-backdrop" id="searchSettingsModal">
+  <div class="modal" id="searchSettingsDialog">
+    <div class="modal-drag-header" data-drag-target="searchSettingsDialog">
+      <h3>Search Bar Settings</h3>
+      <span class="modal-drag-hint">⋮⋮ Drag</span>
+    </div>
+    <div class="modal-watermark">𝓒𝓑𝓜 𝓽𝓪𝓫</div>
+    <p>Engine, colors, corner radius presets, and controls.</p>
+
+    <div class="modal-toggle-row" id="toggleShowSearchRow"><span>Show search bar</span><span class="switch-track" id="draftShowSearchSwitch"><span class="switch-thumb"></span></span></div>
+    <div class="modal-toggle-row" id="toggleSearchIconRow"><span>Show default search icon</span><span class="switch-track" id="draftSearchIconSwitch"><span class="switch-thumb"></span></span></div>
+    <div class="modal-toggle-row" id="toggleSearchClearRow"><span>Show clear button</span><span class="switch-track" id="draftSearchClearSwitch"><span class="switch-thumb"></span></span></div>
+    <div class="modal-toggle-row" id="toggleSearchGoRow"><span>Show Go button</span><span class="switch-track" id="draftSearchGoSwitch"><span class="switch-thumb"></span></span></div>
+    <div class="modal-toggle-row" id="toggleSearchGlowRow"><span>Accent glow</span><span class="switch-track" id="draftSearchGlowSwitch"><span class="switch-thumb"></span></span></div>
+
+    <div class="modal-field">
+      <label for="searchEngineSelect">Search Engine</label>
+      <select id="searchEngineSelect">
+        <option value="google">Google</option>
+        <option value="duckduckgo">DuckDuckGo</option>
+        <option value="brave">Brave Search</option>
+        <option value="bing">Bing</option>
+        <option value="youtube">YouTube</option>
+      </select>
+    </div>
+
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="searchTextColorInput">Search Text Color</label></div>
+      <div class="color-row"><input type="color" id="searchTextColorInput" value="#f4f4f6"><div class="recent-colors-strip" id="recent_searchTextColor"></div></div>
+    </div>
+
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="searchPlaceholderColorInput">Placeholder Text Color</label></div>
+      <div class="color-row"><input type="color" id="searchPlaceholderColorInput" value="#a6a6b2"><div class="recent-colors-strip" id="recent_searchPlaceholderColor"></div></div>
+    </div>
+
+    <div class="modal-field">
+      <label for="searchPlaceholderInput">Placeholder Text</label>
+      <input type="text" id="searchPlaceholderInput" placeholder="Search Google...">
+    </div>
+
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="searchWidthSlider">Search Bar Width</label><span class="range-val" id="searchWidthVal">520px</span></div>
+      <input type="range" id="searchWidthSlider" min="300" max="820" value="520">
+    </div>
+
+    <div class="modal-field">
+      <div class="modal-field-row"><label>Corner Radius</label><span class="range-val" id="searchRadiusVal">100px</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn" id="radiusBtn0" data-radius="0">0px</button>
+        <button type="button" class="btn" id="radiusBtn18" data-radius="18">18px</button>
+        <button type="button" class="btn" id="radiusBtn100" data-radius="100">100px</button>
+      </div>
+    </div>
+
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="searchOpacitySlider">Search Bar Opacity</label><span class="range-val" id="searchOpacityVal">86%</span></div>
+      <input type="range" id="searchOpacitySlider" min="10" max="100" value="86">
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" id="resetSearchBtn">Reset</button>
+      <button class="btn" id="cancelSearchBtn">Cancel</button>
+      <button class="btn btn-primary" id="saveSearchBtn">Save</button>
+    </div>
+
+    <div class="block-copyright-watermark">Copyright © 2027<br>All Rights Reserved By ΛLFHΛ</div>
+  </div>
+</div>
+
+<!-- Theme & View Colors Modal -->
+<div class="modal-backdrop" id="appearanceModal">
+  <div class="modal" id="appearanceDialog">
+    <div class="modal-drag-header" data-drag-target="appearanceDialog">
+      <h3>Theme &amp; View Colors</h3>
+      <span class="modal-drag-hint">⋮⋮ Drag</span>
+    </div>
+    <div class="modal-watermark">𝓒𝓑𝓜 𝓽𝓪𝓫</div>
+    <p>Customize Homepage and Bookmarks colors separately, plus Liquid Glass.</p>
+
+    <div class="modal-toggle-row" id="toggleLiquidGlassRow"><span>Liquid glass effect</span><span class="switch-track" id="draftLiquidGlassSwitch"><span class="switch-thumb"></span></span></div>
+
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="brightnessSlider">Wallpaper Brightness</label><span class="range-val" id="brightnessVal">65%</span></div>
+      <input type="range" id="brightnessSlider" min="20" max="120" value="65">
+    </div>
+
+    <div class="tab-bar">
+      <button type="button" class="tab-btn active" id="tabHomePaletteBtn">Homepage Colors</button>
+      <button type="button" class="tab-btn" id="tabBmPaletteBtn">Bookmarks Colors</button>
+    </div>
+
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="paletteAccentInput">Accent Color</label></div>
+      <div class="color-row"><input type="color" id="paletteAccentInput" value="#e0533c"><div class="recent-colors-strip" id="recent_paletteAccent"></div></div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="paletteBgInput">Background Color</label></div>
+      <div class="color-row"><input type="color" id="paletteBgInput" value="#141013"><div class="recent-colors-strip" id="recent_paletteBg"></div></div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="paletteTextInput">Text Color</label></div>
+      <div class="color-row"><input type="color" id="paletteTextInput" value="#f4f4f6"><div class="recent-colors-strip" id="recent_paletteText"></div></div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="paletteMutedInput">Muted Text Color</label></div>
+      <div class="color-row"><input type="color" id="paletteMutedInput" value="#a6a6b2"><div class="recent-colors-strip" id="recent_paletteMuted"></div></div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-field-row"><label for="paletteOpacitySlider">Background Opacity</label><span class="range-val" id="paletteOpacityVal">86%</span></div>
+      <input type="range" id="paletteOpacitySlider" min="10" max="100" value="86">
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" id="resetAppearanceBtn">Reset</button>
+      <button class="btn" id="cancelAppearanceBtn">Cancel</button>
+      <button class="btn btn-primary" id="saveAppearanceBtn">Save</button>
+    </div>
+
+    <div class="block-copyright-watermark">Copyright © 2027<br>All Rights Reserved By ΛLFHΛ</div>
+  </div>
+</div>
+
+<!-- About Modal -->
+<div class="modal-backdrop" id="aboutModal">
+  <div class="modal" id="aboutDialog">
+    <div class="modal-drag-header" data-drag-target="aboutDialog">
+      <h3>About 𝓒𝓑𝓜 𝓽𝓪𝓫</h3>
+      <span class="modal-drag-hint">⋮⋮ Drag</span>
+    </div>
+    <p style="margin-top:8px;">Lightweight custom New Tab extension with digital &amp; analog clocks, per-view palettes, liquid glass, and HTML bookmark import.</p>
+    <div class="modal-actions"><button class="btn btn-primary" id="closeAboutBtn">Close</button></div>
+    <div class="block-copyright-watermark">Copyright © 2027<br>All Rights Reserved By ΛLFHΛ</div>
+  </div>
+</div>
+
+<!-- Edit Bookmark Modal -->
+<div class="modal-backdrop" id="editBookmarkModal">
+  <div class="modal" id="editBookmarkDialog">
+    <div class="modal-drag-header" data-drag-target="editBookmarkDialog"><h3>Edit Bookmark</h3><span class="modal-drag-hint">⋮⋮ Drag</span></div>
+    <div class="modal-field"><label for="editBmName">Name</label><input type="text" id="editBmName"></div>
+    <div class="modal-field"><label for="editBmUrl">URL</label><input type="text" id="editBmUrl"></div>
+    <div class="modal-actions"><button class="btn" id="cancelEditBmBtn">Cancel</button><button class="btn btn-primary" id="saveEditBmBtn">Save</button></div>
+    <div class="block-copyright-watermark">Copyright © 2027<br>All Rights Reserved By ΛLFHΛ</div>
+  </div>
+</div>
+
+<!-- Confirm Delete Bookmark Modal -->
+<div class="modal-backdrop" id="deleteBookmarkModal">
+  <div class="modal" id="deleteBookmarkDialog">
+    <div class="modal-drag-header" data-drag-target="deleteBookmarkDialog"><h3>Delete Bookmark</h3><span class="modal-drag-hint">⋮⋮ Drag</span></div>
+    <p id="deleteBookmarkMessage">Are you sure you want to delete this bookmark?</p>
+    <div class="modal-actions"><button class="btn" id="cancelDeleteBmBtn">Cancel</button><button class="btn btn-danger" id="confirmDeleteBmBtn">Delete</button></div>
+    <div class="block-copyright-watermark">Copyright © 2027<br>All Rights Reserved By ΛLFHΛ</div>
+  </div>
+</div>
+
+<!-- Wallpaper Modal -->
+<div class="modal-backdrop" id="wallpaperModal">
+  <div class="modal" id="wallpaperDialog">
+    <div class="modal-drag-header" data-drag-target="wallpaperDialog"><h3>Change Wallpaper</h3><span class="modal-drag-hint">⋮⋮ Drag</span></div>
+    <p>Add an image or live video (.mp4, .webm) link or choose a local file.</p>
+    <div class="modal-field">
+      <input type="file" id="wallpaperFile" accept="image/*,video/*" style="display: none;">
+      <button class="btn" id="chooseWallpaperFileBtn" style="width: 100%; border-radius: 10px;">Choose Image / Video from Computer</button>
+    </div>
+    <div class="modal-field"><label for="wallpaperUrl">Image or Live Video URL</label><input type="text" id="wallpaperUrl" placeholder="https://example.com/live-wallpaper.mp4"></div>
+    <div class="modal-actions"><button class="btn" id="resetWallpaperBtn">Reset</button><button class="btn" id="cancelWallpaperBtn">Cancel</button><button class="btn btn-primary" id="applyWallpaperBtn">Apply</button></div>
+    <div class="block-copyright-watermark">Copyright © 2027<br>All Rights Reserved By ΛLFHΛ</div>
+  </div>
+</div>
+
+<!-- Bookmark Import Modal -->
+<div class="modal-backdrop" id="bookmarkModal">
+  <div class="modal modal-lg" id="bookmarkDialog">
+    <div class="modal-drag-header" data-drag-target="bookmarkDialog"><h3>Import Bookmarks</h3><span class="modal-drag-hint">⋮⋮ Drag</span></div>
+    <p id="bookmarkSummary">Select bookmarks and choose how to add them.</p>
+    <div class="modal-field">
+      <label for="importModeSelect">Import Mode</label>
+      <select id="importModeSelect">
+        <option value="FOLDERS_AS_SECTIONS">Create separate Sections from Bookmark Folders</option>
+        <option value="SINGLE_SECTION">Add selected bookmarks into one chosen Section</option>
+      </select>
+    </div>
+    <div class="modal-field" id="targetSectionField" style="display: none;"><label for="targetSectionSelect">Target Section</label><select id="targetSectionSelect"></select></div>
+    <div class="import-toolbar">
+      <div style="display: flex; gap: 6px;">
+        <button class="btn" id="selectAllBmBtn" style="padding: 5px 11px; font-size: 12px;">Select All</button>
+        <button class="btn" id="unselectAllBmBtn" style="padding: 5px 11px; font-size: 12px;">Unselect All</button>
+      </div>
+      <span id="selectedCount" style="font-size: 12px; color: var(--text-muted);">0 selected</span>
+    </div>
+    <div class="import-list" id="importBookmarkList"></div>
+    <div class="modal-actions"><button class="btn" id="cancelImportBmBtn">Cancel</button><button class="btn btn-primary" id="confirmImportBmBtn">Import Selected</button></div>
+    <div class="block-copyright-watermark">Copyright © 2027<br>All Rights Reserved By ΛLFHΛ</div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
