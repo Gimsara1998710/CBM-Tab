@@ -52,4 +52,4 @@ Lightweight custom new tab extension with digital & analog clocks, search bar, l
 
 ## License
 Copyright © 2027. All Rights Reserved By **ΛLFHΛ**.
-EOF
+
