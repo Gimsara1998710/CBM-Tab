@@ -1,4 +1,4 @@
-cat << 'EOF' > README.md
+
 # CBM Tab — Clear Bookmark Manager Tab
 
 # 𝓒𝓑𝓜 𝓽𝓪𝓫
